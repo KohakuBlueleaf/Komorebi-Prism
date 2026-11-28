@@ -36,9 +36,10 @@ the point is affine in (u, v) through `M = (m0, m1, m2)`. So:
 
 - the normal is `-(a f, -b f, c')` of the 1/z plane, turned to scene space
   (`frame.to_world`: right x + up y + forward z) and made unit;
-- `dP/du ~ diag(1, -1, f) (m2 x m0) sign(det M)`, made orthogonal to the normal and unit:
+- `dP/du ~ diag(1, -1, f) (m2 x m0) s`, made orthogonal to the normal and unit:
   the tangent; the bitangent is `n x t`, turned toward `+v`
-  (`diag(1, -1, f) (m0 x m1) sign(det M)`);
+  (`diag(1, -1, f) (m0 x m1) s`); `s` is `sign(det M)`, taken from the record's
+  `kShadeUvSign` (the uv sign the host gives times SETUP's reversal; the texture model);
 - the frame is valid where `det M` and the tangent are not 0.
 
 Lengths are inverted by `frame.rsqrt`: the cores have no divide, so 1 / sqrt(x) is the

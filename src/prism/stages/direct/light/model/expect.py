@@ -16,6 +16,8 @@ from prism.stages.direct.light.model.surface import (
     shadow_band,
 )
 from prism.stages.material.texture.model.layers import later_pieces
+from prism.stages.material.texture.model.triangles import uv_negative
+from prism.stages.raster.model.records import reversed_pieces
 from prism_reference.direct.frame import TERMS
 from prism_reference.direct.lights import placeholder, shadow_side
 from prism_reference.direct.shadow import FILL_SIDE, map_at
@@ -61,6 +63,7 @@ def frame_check(name, scene, materials, samples, seed=1):
         records["w_planes"],
         records["extra_planes"][:, :, 0],
         records["extra_planes"][:, :, 1],
+        uv_negative(materials)[owner] ^ reversed_pieces(scene, extra),
     )
     want = prepared["frame"][owner]
     want_ok = prepared["frame_ok"][owner]

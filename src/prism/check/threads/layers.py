@@ -10,6 +10,7 @@ from prism.stages.raster.model.records import (
     bits,
     mesh_blocks,
     pack_records,
+    reversed_pieces,
     window_words,
 )
 from prism_reference.raster.setup import setup
@@ -61,11 +62,13 @@ def frame_layers(scene, materials=None, lights=None, order=None):
     return [(name, *made[name]) for name in order]
 
 
-def shade_word(area_bits, shade):
+def shade_word(area_bits, shade, reversed_bit):
     """The shade word of each piece (setup's shade_word): `area_bits` (n,) its doubled
-    area's float32 bits, `shade` (4, n) its triangle's shade rows."""
+    area's float32 bits, `shade` (4, n) its triangle's shade rows, `reversed_bit` (n,)
+    kShadeUvSign where setup reversed its corners."""
     material = shade[1].astype(INT32)
-    word = material & (0xFFFF | S["kShadeWordKept"])
+    keep = 0xFFFF | S["kShadeWordKept"] | S["kShadeUvSign"]
+    word = (material & keep) ^ reversed_bit
     area = area_bits.astype(np.uint32).view(np.int32).astype(INT32)
     finite = np.where(area < 0, 0, (255 - (area >> 23)) >> 1)
     for texture in range(TEXTURES):
@@ -105,5 +108,8 @@ def card_records(scene, shade=None, wide=False):
         column = K["kRecCol"] + 3 * channel
         packed[:, column : column + 3] = bits(weighted[:, :, channel])
     tri = pieces["tri"].astype(np.int64)
-    packed[:, S["kRecShadeWord"]] = shade_word(bits(pieces["area2"]), shade[:, tri])
+    reversed_bit = np.where(reversed_pieces(scene, corner_values), S["kShadeUvSign"], 0)
+    packed[:, S["kRecShadeWord"]] = shade_word(
+        bits(pieces["area2"]), shade[:, tri], reversed_bit
+    )
     return pieces, placed(packed)

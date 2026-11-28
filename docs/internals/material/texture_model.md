@@ -38,7 +38,13 @@ frame a triangle whose coordinates give no tangent frame (the reference's `frame
 `triangles.frame_ok`: the uv determinant is 0 or the tangent vanishes), and every
 transparent one, also carries `kShadeNoFrame` (bit 28): its pixels take the triangle's
 normal and no normal texture. The camera is left out of `frame_ok`: turning the normal
-toward the eye does not change the tangent.
+toward the eye does not change the tangent. A lit triangle whose uv determinant is
+negative in float64 (`triangles.uv_negative`, as the reference's `tangents`) carries
+`kShadeUvSign` (bit 29, `setup.h`); SETUP flips that bit where it reverses the corners to
+make the screen area positive, and the slot takes the tangent's sign from it
+(`lit/slot.hpp`). The sign of `det M` from the record's float32 planes is the same product
+of the uv sign and the reversal, but it is noise where the uv area is below float32's step,
+which turned the normal map of those triangles to the wrong side.
 
 ## A texture page and a texel's key
 

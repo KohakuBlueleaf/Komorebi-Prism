@@ -14,6 +14,7 @@ namespace shade_k {
     using light_k::as_bits;
     using light_k::as_float;
     using light_k::kMagicRsqrt;
+    using setup_k::kShadeUvSign;
 
     struct Vec3 {
         float x, y, z;
@@ -62,7 +63,8 @@ namespace shade_k {
 
     // A winner's slot from its first record: material word, lit base, specular, and
     // (mapped: a normal texture, the host's frame_ok) the frame of its planes, its
-    // tangent and side times the material's normal scale.
+    // tangent (its sign the record's kShadeUvSign) and side times the material's normal
+    // scale.
     inline void fill_slot(
         uint32_t* slot,
         const volatile uint32_t* record,
@@ -80,7 +82,7 @@ namespace shade_k {
         }
         const Vec3 normal = unit(to_world(cam, v3(-(m[0].x * f), m[0].y * f, -m[0].z)));
         const float det = dot(m[0], cross(m[1], m[2]));
-        const float sign = det < 0.0f ? -1.0f : 1.0f;
+        const float sign = (record[kRecShade] & kShadeUvSign) != 0 ? -1.0f : 1.0f;
         const Vec3 u_side = cross(m[2], m[0]), v_side = cross(m[0], m[1]);
         const Vec3 along_u = scaled(
             to_world(cam, v3(u_side.x, -u_side.y, u_side.z * f)), sign

@@ -78,8 +78,14 @@ constexpr uint32_t kShadeAddrAt = kHprefixAddrAt + 4;
 constexpr uint32_t kShadeBlockBytes = 512;
 // material | the albedo's, normal's, specular's levels << 16, << 20, << 24 (shade.h)
 // | the shade block's bit 28 (lit: no tangent frame, shade.h kShadeNoFrame)
+// | the shade block's bit 29 xor the triangle's screen reversal (kShadeUvSign)
 constexpr uint32_t kRecShadeWord = 30;
 constexpr uint32_t kShadeWordKept = 0x10000000;
+// lit: set by the host where the uv determinant is negative; in the record, the
+// tangent's sign is -1 where set
+constexpr uint32_t kShadeUvSignShift = 29;
+constexpr uint32_t kShadeUvSign = 0x20000000;
+static_assert(kShadeUvSign == 1u << kShadeUvSignShift);
 constexpr uint32_t kHprefixPageBytes = 128 * kHeavyCapacity;  // 128 B a heavy tile
 // SUM's totals' room: the frame's T tiles (16-tile slices) entries, rows from 4 T, then
 // HSUM's 128 bytes per heavy tile from 8 T (kSumsHeavyAt at the capacity: the most)

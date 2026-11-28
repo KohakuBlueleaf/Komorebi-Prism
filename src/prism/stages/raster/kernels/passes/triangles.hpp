@@ -258,7 +258,7 @@ namespace setup_k {
         // Per lane: kept and crossing flags, box as integers and float16 columns; with
         // `records` the thresholds, triangle word (first_word + lane), word 30 as 0 and
         // the corners' least and most 1/z (raster.h kRecWLeast, kRecWMost).
-        inline void finish_lanes(bool records, uint32_t first_word) {
+        inline void finish_lanes(bool records, uint32_t first_word, bool weighted) {
             // beyond the near distance, per corner (float order, near > 0)
             load(L7, kSlotCamera + 15);
             load(L0, kSlotRecords + kRawZ);
@@ -342,13 +342,21 @@ namespace setup_k {
                 TT_SFPAND(0, L7, L0, 0);
                 store(L0, kSlotRecords + 9 + corner);
             }
-            // triangle word (first_word + lane, as integers), then words 29 to 31
+            // word 30: 0, weighted kShadeUvSign where the corners were reversed (the
+            // raw area's sign); the triangle word (first_word + lane, as integers)
+            // over the raw area, then words 29 and 31
+            if (weighted) {
+                load(L0, kSlotRecords + kRawArea);
+                TT_SFPSHFT((-31) & 0xFFF, 0, L0, kShiftImmediate);
+                TT_SFPSHFT(kShadeUvSignShift, 0, L0, kShiftImmediate);
+            } else {
+                TT_SFPMOV(0, ZERO, L0, 0);
+            }
+            store(L0, kSlotRecords + kRecShadeWord);
             load(L0, kSlotLaneNumber);
             immediate(L1, first_word);
             TT_SFPIADD(0, L0, L1, kCcNone);
             store(L1, kSlotRecords + 28);
-            TT_SFPMOV(0, ZERO, L0, 0);
-            store(L0, kSlotRecords + 30);
             corner_depths(
                 kSlotRecords + fill_k::kRecWLeast, kSlotRecords + fill_k::kRecWMost
             );

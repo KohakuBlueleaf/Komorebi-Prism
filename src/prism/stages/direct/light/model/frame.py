@@ -30,10 +30,11 @@ def to_world(cam, v):
     return (cam[3:6] * v[:, 0:1] + cam[6:9] * v[:, 1:2]) + cam[9:12] * v[:, 2:3]
 
 
-def frame_from_planes(cam, w_plane, u_plane, v_plane):
+def frame_from_planes(cam, w_plane, u_plane, v_plane, negative):
     """The tangent frame (n, 3, 3: tangent, bitangent, eye-facing normal) and validity
-    from each record's planes of 1/z, u/z, v/z (n, 3), float32; not valid where det M
-    or the tangent is 0."""
+    from each record's planes of 1/z, u/z, v/z (n, 3), float32, the tangent's sign -1
+    where `negative` (n,) (the record's kShadeUvSign); not valid where det M or the
+    tangent is 0."""
     f, cx, cy = cam[12], cam[13], cam[14]
 
     def centred(plane):
@@ -44,7 +45,7 @@ def frame_from_planes(cam, w_plane, u_plane, v_plane):
     normal = -np.stack([m0[:, 0] * f, -(m0[:, 1] * f), m0[:, 2]], 1)
     normal = unit(to_world(cam, normal))
     det = dot3(m0, cross3(m1, m2))
-    sign = np.where(det < 0, F32(-1), F32(1))[:, None]
+    sign = np.where(negative, F32(-1), F32(1))[:, None]
     scale = np.array([1, -1, f], dtype=F32)
     along_u = to_world(cam, cross3(m2, m0) * scale) * sign
     along_v = to_world(cam, cross3(m0, m1) * scale) * sign

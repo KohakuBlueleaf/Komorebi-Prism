@@ -275,9 +275,12 @@ namespace setup_k {
                 if (!kept(words, box)) {
                     continue;
                 }
+                const uint32_t reversed = words[kRawArea] >> 31 << kShadeUvSignShift;
                 finish(words, box, triangle);
                 if (weighted) {
-                    words[kRecShadeWord] = shade_word(areas[2 * j], shade_words);
+                    words[kRecShadeWord] = shade_word(
+                        areas[2 * j], shade_words, reversed
+                    );
                 }
                 ++kept_count;
                 record(words, box, triangle);
@@ -374,7 +377,7 @@ namespace setup_k {
                 for (uint32_t left = kept_lanes; left != 0; left &= left - 1) {
                     const uint32_t lane = __builtin_ctz(left);
                     work[32 * lane + kRecShadeWord] = shade_word(
-                        areas[2 * lane], shade + lane
+                        areas[2 * lane], shade + lane, work[32 * lane + kRecShadeWord]
                     );
                 }
             }

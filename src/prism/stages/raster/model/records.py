@@ -10,6 +10,7 @@ from prism.stages.raster.model.numbers import (
     SLOT,
     K,
 )
+from prism_reference.raster.setup import corners, doubled_area, pixel_bounds
 
 
 def bits(x):
@@ -75,6 +76,16 @@ def pack_records(records, wide=False):
     packed[:, K["kRecWLeast"]] = bits(records["w_range"][:, 0])
     packed[:, K["kRecWMost"]] = bits(records["w_range"][:, 1])
     return packed
+
+
+def reversed_pieces(scene, extra=None):
+    """Per piece of setup(scene, extra), in its order, whether SETUP reversed its
+    corners (its doubled area negative): (n,) bool."""
+    x, y, _, _, _ = corners(scene, extra)
+    area2 = doubled_area(x, y)
+    ix0, ix1, iy0, iy1 = pixel_bounds(scene, x, y)
+    kept = (area2 != 0) & (ix0 <= ix1) & (iy0 <= iy1)
+    return area2[kept] < 0
 
 
 def window_words(slots):

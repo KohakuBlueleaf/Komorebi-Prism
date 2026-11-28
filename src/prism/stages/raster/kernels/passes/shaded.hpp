@@ -8,11 +8,15 @@
 
 namespace setup_k {
 
-    // A shaded record's word from the triangle's shade words (32 apart); a level = #k
+    // A shaded record's word from the triangle's shade words (32 apart), its uv sign
+    // bit xor `reversed` (kShadeUvSign where SETUP reversed its corners); a level = #k
     // < levels with texels > area 2^(2k - 1), as integers.
-    inline uint32_t shade_word(uint32_t area_bits, const uint32_t* shade) {
+    inline uint32_t shade_word(
+        uint32_t area_bits, const uint32_t* shade, uint32_t reversed
+    ) {
         const uint32_t material = shade[32];
-        uint32_t word = material & (0xFFFF | kShadeWordKept);
+        uint32_t word = (material & (0xFFFF | kShadeWordKept | kShadeUvSign)) ^
+            reversed;
         // The level: the most k < levels with texels_bits > area_bits + (2k - 1) << 23
         // (int32; 0x7F800000 once its exponent reaches 255), the old loop's count
         const int32_t area = static_cast<int32_t>(area_bits);

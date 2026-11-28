@@ -15,7 +15,7 @@ from prism_common.paths import cache_root
 from prism_reference.material.kinds import LIT, MASKED, TEXTURED, TRANSPARENT
 from prism_reference.material.texture import uv_maps
 
-VERSION = 2  # of what is kept: another value keys every scene anew
+VERSION = 3  # of what is kept: another value keys every scene anew
 SCENE_KEYS = ("positions", "indices", "colors")
 MATERIAL_KEYS = ("uv", "light", "material", "kind", "textures", "mip", "levels")
 ARRAYS = ("indices", "blocks", "shade_blocks")  # a layer's files

@@ -95,7 +95,9 @@ namespace setup_k {
                 );
                 const uint32_t first_triangle = 32 * (first_block + page);
                 setup_pass::finish_lanes(
-                    pass.handler == kHandlerSetup, fill_k::kTriBase + first_triangle
+                    pass.handler == kHandlerSetup,
+                    fill_k::kTriBase + first_triangle,
+                    pass.weighted
                 );
                 ckernel::tensix_sync();
                 const uint32_t scalar_started = km::wall();
