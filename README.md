@@ -84,7 +84,7 @@ tree, `ttnn` or `torch` is needed.
 
 | Package | What it brings |
 |---|---|
-| `komorebi-tt` 0.6.0 or later | Komorebi, the framework the card's programs are written in, and its command `kmr` |
+| `komorebi-tt` 0.6.1 or later | Komorebi, the framework the card's programs are written in, and its command `kmr` |
 | `komorebi-runtime`, through `komorebi-tt`'s extra `runtime` | Tenstorrent's tt-metal, built and pinned: its libraries, the cores' runtime, the X280 runtime, the locator for the RISC-V compiler |
 | `numpy` | every array on the host |
 | `pillow` (the extras `viewer` and `scenes`) | the viewer's JPEG frames; decoding the scenes' textures |
@@ -361,7 +361,7 @@ against Cycles reading the same glTF file in [glTF truth](docs/performance/gltf_
 - **A size past the capacity a load holds** is a reload of the program; a load that is
   refused stays at the size before. Lists too small for a camera grow in the live run.
 - **The viewer's field of view** is 0.5 to 179 degrees.
-- **Komorebi 0.6.0 or later.**
+- **Komorebi 0.6.1 or later.**
 
 ## Repository map
 
