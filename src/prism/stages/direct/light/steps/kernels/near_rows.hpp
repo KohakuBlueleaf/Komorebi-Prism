@@ -51,7 +51,9 @@ namespace light_step {
     // The weights of quarter `quarter` of tile `tile` asked into the plane and served.
     // False: gave up.
     template <typename Ctx>
-    bool near_quarter(Ctx& ctx, const NearPlanes& p, uint32_t tile, uint32_t quarter) {
+    __attribute__((noinline)) bool near_quarter(
+        Ctx& ctx, const NearPlanes& p, uint32_t tile, uint32_t quarter
+    ) {
         const uint32_t ask = prism_frame::ask_begin(ctx, p.upsample, kNearWeightsBytes);
         if (ask == 0) {
             return false;
@@ -119,7 +121,14 @@ namespace light_step {
         }
     }
 
-    // Rows [first, end) of the quarter: I by near_channel, then each row's colour.
+    // Row r's I, its three channels, into the row scratch (no vector live after it).
+    __attribute__((noinline)) void near_row(const NearPlanes& p, uint32_t r) {
+        for (uint32_t channel = 0; channel < 3; ++channel) {
+            near_channel(p, r, channel, sx_vector(kSxIndirect + channel));
+        }
+    }
+
+    // Rows [first, end) of the quarter: I by near_row, then each row's colour.
     struct NearRows {
         Pass& pass;
         const NearPlanes& planes;
@@ -130,9 +139,7 @@ namespace light_step {
                 const uint32_t k = r - pass.row0;
                 tensix_sync();  // the vector unit is done with the row scratch
                 const uint32_t at = km::wall();
-                for (uint32_t channel = 0; channel < 3; ++channel) {
-                    near_channel(planes, r, channel, sx_vector(kSxIndirect + channel));
-                }
+                near_row(planes, r);
                 asm volatile("" ::: "memory");
                 setup_k::setup_pass::order(word(sx_vector(kSxIndirect + 2)) + 62);
                 values[kLightProfFieldBlend] += km::wall() - at;

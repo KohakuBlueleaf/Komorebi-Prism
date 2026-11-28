@@ -27,4 +27,5 @@ NEAR_TILE = Step(
     },
     words=("weights", "operand", "upsample", "table", "half", "on"),
     thread=f"{STAGE}/thread/near_tile_frame_words.c",
+    begin=True,
 )

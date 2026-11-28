@@ -145,21 +145,64 @@ namespace near_tile_step {
     }
 #endif
 
-    // The table in the plane once the pack CPU marked it with `seq` (its words).
-    inline const uint32_t* near_table_words(uint32_t plane, uint32_t seq) {
+    // The table in the plane once the pack CPU marked it with `seq` (its words; the
+    // mark cleared at the command's begin). nullptr: gave up (recorded).
+    inline const uint32_t* near_table_words(
+        const compute_mail::Waits& waits, uint32_t plane, uint32_t seq
+    ) {
         volatile uint32_t* words = reinterpret_cast<volatile uint32_t*>(plane);
-        while (words[kNearSeq] != seq) {
-        }
+        const bool marked = compute_mail::timed(
+            waits.stops,
+            waits.cycles,
+            [&] {
+                return words[kNearSeq] == seq;
+            },
+            kWhereNearTileSeq
+        );
         asm volatile("" ::: "memory");
-        return reinterpret_cast<const uint32_t*>(plane) + kNearTableAt;
+        return marked ? reinterpret_cast<const uint32_t*>(plane) + kNearTableAt
+                      : nullptr;
     }
 
+#if defined(TRISC_UNPACK)
+    // Timed cb_wait_front of `pages` on buffer `cb`. False: gave up (recorded).
+    inline bool near_front(
+        const compute_mail::Waits& waits, uint32_t cb, uint32_t pages
+    ) {
+        const bool ready = compute_mail::timed(
+            waits.stops,
+            waits.cycles,
+            [&] {
+                const uint16_t received = (reg_read(
+                    reinterpret_cast<uint32_t>(get_cb_tiles_received_ptr(cb))
+                ));
+                const uint16_t acked = get_local_cb_interface(cb).tiles_acked;
+                return static_cast<uint16_t>(received - acked) >= pages;
+            },
+            kWhereNearTileFront
+        );
+        if (ready) {
+            cb_wait_front(cb, pages);
+        }
+        return ready;
+    }
+#endif
+
     // The product of the block at `entry` on the three CPUs: the sum over its operands
-    // k of W's tile k times S's tile k, into E's tile (and on pack, the plane).
-    inline void near_product(uint32_t plane, const uint32_t* entry) {
+    // k of W's tile k times S's tile k, into E's tile (and on pack, the plane). False:
+    // gave up (recorded).
+    inline bool near_product(
+        const compute_mail::Waits& waits, uint32_t plane, const uint32_t* entry
+    ) {
         const uint32_t count = entry[0];
-        cb_wait_front(kW, kNearMostOperands);
-        cb_wait_front(kS, kNearMostOperands);
+#if defined(TRISC_UNPACK)
+        if (!near_front(waits, kW, kNearMostOperands) ||
+            !near_front(waits, kS, kNearMostOperands)) {
+            return false;
+        }
+#else
+        static_cast<void>(waits);
+#endif
         tile_regs_acquire();
         for (uint32_t k = 0; k < count && k < kNearMostOperands; ++k) {
             matmul_block(kW, kS, k, k, 0, 0, 1, 1, 1);
@@ -178,6 +221,7 @@ namespace near_tile_step {
 #endif
         cb_pop_front(kW, kNearMostOperands);
         cb_pop_front(kS, kNearMostOperands);
+        return true;
     }
 
 }  // namespace near_tile_step
@@ -200,15 +244,25 @@ bool near_tile_compute(Ctx& ctx, const Tile& tile, Planes& planes) {
     if (!on) {
         return true;
     }
-    static uint32_t tiles = 0;  // this CPU's tiles with the product on
-    const uint32_t seq = ++tiles;
+    // the table's mark: the command's sequence and this CPU's tiles with the product
+    // on in the command
+    static uint32_t sequence = 0, tiles = 0;
+    if (ctx.command.sequence != sequence) {
+        sequence = ctx.command.sequence;
+        tiles = 0;
+    }
+    const uint32_t seq = sequence << 16 | (++tiles & 0xFFFF);
 #if defined(TRISC_PACK)
     asked = near_table(ctx, tile, plane, seq);
     compute_mail::end_mails();
 #elif defined(TRISC_UNPACK)
     compute_mail::serve_mails(waits_of(ctx.compute.control()));
 #endif
-    const uint32_t* table = near_table_words(plane, seq);
+    const compute_mail::Waits waits = waits_of(ctx.compute.control());
+    const uint32_t* table = near_table_words(waits, plane, seq);
+    if (table == nullptr) {
+        return false;
+    }
     const uint32_t blocks = table[0];
     reconfig_data_format(kS, kW);
     matmul_block_init(kW, kS, 0, 1, 1, 1);
@@ -230,7 +284,9 @@ bool near_tile_compute(Ctx& ctx, const Tile& tile, Planes& planes) {
 #elif defined(TRISC_UNPACK)
         compute_mail::serve_mails(waits_of(ctx.compute.control()));
 #endif
-        near_product(plane, entry);
+        if (!near_product(waits, plane, entry)) {
+            return false;
+        }
     }
 #if defined(TRISC_PACK)
     words[kNearOn] = asked ? 1 : 0;

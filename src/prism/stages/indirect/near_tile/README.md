@@ -42,8 +42,11 @@ consecutive numbers of a tile's row share their exponent.
 
 With the option on and the camera standing, the pack CPU asks the tile's table into the
 plane, zeroes the plane's `E`, writes its size and the upsample's tensor address and
-marks the table with the count of tiles it has done; the other two compute CPUs read the
-table once that count reaches theirs. For each block the pack CPU asks its W tiles into
+marks the table with the command's sequence and the count of tiles it has done; the other
+two compute CPUs read the table once that mark equals theirs. The mark's word is cleared
+on every core at the command's begin, and the wait for it is timed like the program's
+other waits (as is the unpack CPU's wait for W's and S's pages): the plane's bytes are
+shared with other stages, so a value left there must never pass for a mark. For each block the pack CPU asks its W tiles into
 the ring `w` (bfp8_b) and its operand into the ring `s` (bfloat16), one place each; the
 unpack CPU serves the asks' mails. The three compute CPUs make the block's `E` on the
 matrix engine (unpack, math and pack: `matmul_block` of W's tile k by S's tile k into

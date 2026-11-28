@@ -63,7 +63,10 @@ namespace near_tile_step {
     // The frame word half: the frame's half columns << 16 | its half rows.
     constexpr uint32_t kNearHalfShift = 16;
 
-    // Give-up places (the writer's word): a bad record.
+    // Give-up places (the writer's word): a bad record; the table's mark not come; a
+    // block's W and S not come to the unpack CPU.
     constexpr uint32_t kWhereNearTileBad = 56;
+    constexpr uint32_t kWhereNearTileSeq = 53;
+    constexpr uint32_t kWhereNearTileFront = 59;
 
 }  // namespace near_tile_step
